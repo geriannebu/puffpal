@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  avatar        Avatar?
+  tasks         Task[]
+  sentFriendRequests     Friendship[] @relation("FriendshipSender")
+  receivedFriendRequests Friendship[] @relation("FriendshipReceiver")
+  socialActivities       SocialActivity[]
+  sentEncouragements     Encouragement[] @relation("EncouragementSender")
+  receivedEncouragements Encouragement[] @relation("EncouragementReceiver")
+}
+
+model Avatar {
+  id           String  @id @default(cuid())
+  userId       String  @unique
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  animalType   String  // cat, dog, rabbit, giraffe, capybara
+  bodyColor    String
+  earVariant   String  @default("classic")
+  expression   String  @default("happy")
+  accessory    String? // bow, scarf, glasses, tiny_backpack, flower_crown
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  date        DateTime  @default(now()) // the day this task belongs to
+}
+
+model Friendship {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     String   @default("pending") // pending, accepted, rejected
+  sender     User     @relation("FriendshipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([senderId, receiverId])
+}
+
+model SocialActivity {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   // task_completed, tasks_summary
+  message     String
+  taskId      String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+}
+
+model Encouragement {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  sender     User     @relation("EncouragementSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("EncouragementReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  emoji      String   @default("🌸")
+  message    String?
+  activityId String?
+  createdAt  DateTime @default(now())
+}
